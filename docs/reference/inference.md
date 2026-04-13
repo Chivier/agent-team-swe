@@ -13,6 +13,9 @@ In particular, we provide the following important scripts and sub-packages:
 
 - `make_datasets`: Contains scripts to generate new datasets for SWE-bench inference with your own prompts and issues
 - `run_api.py`: Generates completions using API models (OpenAI, Anthropic) for a given dataset
+- `run_api_planner_executor.py`: Runs two-stage API inference with a planner model and an executor model
+- `run_planner_executor_matrix.py`: Runs an N x N planner/executor model matrix from a JSON registry
+- `start_vllm_servers.py` / `stop_vllm_servers.py`: Start and stop local vLLM endpoints declared in that registry
 - `run_llama.py`: Runs inference using Llama models (e.g., SWE-Llama)
 - `run_live.py`: Generates model completions for new issues on GitHub in real time
 
@@ -58,6 +61,51 @@ python -m swebench.inference.run_api \
 - `--shard_id`, `--num_shards`: To process only a portion of data
 - `--model_args`: Comma-separated key=value pairs (e.g., "temperature=0.2,top_p=0.95")
 - `--max_cost`: Maximum spending limit for API calls
+
+### Running Planner + Executor API Inference (`run_api_planner_executor.py`)
+
+This script implements a two-stage flow inspired by planner/executor agent setups. A planner model first produces a compact implementation plan, then an executor model uses the original issue plus that plan to generate the final patch.
+
+```bash
+python -m swebench.inference.run_api_planner_executor \
+    --dataset_name_or_path princeton-nlp/SWE-bench_oracle \
+    --planner_model_name_or_path gpt-4-0125-preview \
+    --executor_model_name_or_path claude-3-sonnet-20240229 \
+    --output_dir ./outputs
+```
+
+The generated JSONL remains evaluation-compatible because each record still includes `instance_id`, `model_name_or_path`, and `model_patch`. It also stores planner-specific fields such as `plan`, `planner_full_output`, and `executor_input` for analysis.
+
+This runner also supports OpenAI-compatible endpoints, so you can mix hosted API models with local vLLM servers by passing `--planner_provider openai_compatible` / `--executor_provider openai_compatible` together with `--planner_base_url` / `--executor_base_url`.
+
+### Running a Full Model Matrix (`run_planner_executor_matrix.py`)
+
+If you want to benchmark many planner/executor combinations, define your models once in a registry JSON and run the full cross-product:
+
+```bash
+python -m swebench.inference.run_planner_executor_matrix \
+    --registry_path docs/assets/planner_executor_model_registry.example.json \
+    --dataset_name_or_path princeton-nlp/SWE-bench_oracle \
+    --output_dir ./outputs \
+    --include_self_pairs
+```
+
+The example registry supports both remote APIs and local OpenAI-compatible servers such as vLLM.
+
+### Starting Local vLLM Servers
+
+For models served locally, you can launch all declared vLLM endpoints from the same registry:
+
+```bash
+python -m swebench.inference.start_vllm_servers \
+    --registry_path docs/assets/planner_executor_model_registry.example.json
+```
+
+Then stop them later with:
+
+```bash
+python -m swebench.inference.stop_vllm_servers
+```
 
 ### Running Local Inference (`run_llama.py`)
 

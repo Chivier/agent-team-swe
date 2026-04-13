@@ -1,0 +1,43 @@
+{
+  "models": [
+    {
+      "id": "gpt-4o-mini",
+      "model_name_or_path": "gpt-4o-mini",
+      "provider": "openai",
+      "api_key_env": "OPENAI_API_KEY",
+      "default_model_args": {
+        "temperature": 0
+      }
+    },
+    {
+      "id": "claude-3-7-sonnet",
+      "model_name_or_path": "claude-3-7-sonnet-20250219",
+      "provider": "anthropic",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "default_model_args": {
+        "temperature": 0
+      }
+    },
+    {
+      "id": "qwen2.5-coder-32b-vllm",
+      "model_name_or_path": "qwen2.5-coder-32b",
+      "provider": "openai_compatible",
+      "base_url": "http://127.0.0.1:8001/v1",
+      "api_key_env": "VLLM_API_KEY",
+      "max_context_tokens": 32768,
+      "default_model_args": {
+        "temperature": 0
+      },
+      "vllm": {
+        "model": "Qwen/Qwen2.5-Coder-32B-Instruct",
+        "served_model_name": "qwen2.5-coder-32b",
+        "host": "127.0.0.1",
+        "port": 8001,
+        "tensor_parallel_size": 2,
+        "gpu_memory_utilization": 0.9,
+        "max_model_len": 32768,
+        "extra_args": []
+      }
+    }
+  ]
+}
